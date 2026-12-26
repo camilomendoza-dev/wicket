@@ -130,7 +130,9 @@ The initial `event.detail.value` is the choice's text value. Call `event.prevent
 
 ## `Wicket.Ajax` no longer compiles strings
 
-The attributes given to `Wicket.Ajax.ajax()`, `get()`, `post()` and `Wicket.Ajax.Call` in the browser could have a string where a function is expected: a call listener (`ih`, `bh`, `bsh`, `ah`, `sh`, `fh`, `coh`, `dh`, `qh`, `drh`), a precondition (`pre`) or a dynamic extra parameter (`dep`). Wicket compiled it with `new Function(...)`, which a Content Security Policy without `'unsafe-eval'` blocks. Now they have to be functions. A string given as a listener or as a dynamic extra parameter is ignored, and a precondition that is a string stops the request. Each of them is reported in the console when the Ajax debug mode is enabled.
+The attributes given to `Wicket.Ajax.ajax()`, `get()`, `post()` and `Wicket.Ajax.Call` in the browser could have a string where a function is expected: a call listener (`ih`, `bh`, `bsh`, `ah`, `sh`, `fh`, `coh`, `dh`, `qh`, `drh`), a precondition (`pre`) or a dynamic extra parameter (`dep`). Wicket compiled it with `new Function(...)`, which a Content Security Policy without `'unsafe-eval'` blocks. Now they have to be functions. A string given as a listener or as a dynamic extra parameter is ignored, and reported in the console when the Ajax debug mode is enabled. A precondition that is a string stops the request, and is always reported in the console. Empty entries, as in `pre: [condition ? check : null]`, are skipped.
+
+The default policy already blocks these strings, so only applications that allow `'unsafe-eval'` or disable the policy are affected. The `CSPHeaderConfiguration#unsafeInline()` preset allows `'unsafe-eval'`, so applications that use it are the ones to check.
 
 What an `AjaxRequestAttributes` or an `IAjaxCallListener` returns as JavaScript code on the server is not affected: Wicket renders it as a function. This affects JavaScript of your own that calls `Wicket.Ajax` with strings, and an `AbstractDefaultAjaxBehavior` that puts strings in the attributes in `postprocessConfiguration(...)`:
 

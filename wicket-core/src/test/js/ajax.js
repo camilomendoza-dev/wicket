@@ -860,9 +860,94 @@ Wicket.Event.add(window, 'domready', function() {
 			Wicket.Event.remove(window, "event1");
 		});
 
+		test('empty call listeners and dynamic parameters are not reported.', assert => {
+			const done = assert.async();
+			assert.expect(2);
+
+			const logError = Wicket.Log.error;
+			const reported = [];
+			Wicket.Log.error = function(message, entry) {
+				// a call of an earlier test may still fail here
+				if (message.indexOf('is not a function') > 0) {
+					reported.push(entry);
+				}
+			};
+
+			// as in [condition ? listener : null] and [condition && listener]
+			const empty = [null, undefined, '', false];
+			const attrs = {
+				u: 'data/ajax/emptyAjaxResponse.xml',
+				e: 'event1',
+				dep: empty,
+				bh: empty,
+				bsh: empty,
+				ah: empty,
+				sh: empty.concat(function() {
+					assert.ok(true, 'The listener after them is called');
+				}),
+				coh: empty,
+				dh: empty.concat(function() {
+					Wicket.Log.error = logError;
+
+					assert.deepEqual(reported, [], 'No empty entry is reported');
+					done();
+				})
+			};
+
+			Wicket.Ajax.ajax(attrs);
+			Wicket.Event.fire(window, "event1");
+			Wicket.Event.remove(window, "event1");
+		});
+
+		test('empty preconditions do not stop the call.', assert => {
+			const done = assert.async();
+			assert.expect(3);
+
+			const consoleError = console.error;
+			const reported = [];
+			console.error = function(message, precondition) {
+				if (String(message).indexOf('Ajax precondition') === 0) {
+					reported.push(precondition);
+				}
+			};
+
+			const attrs = {
+				u: 'data/ajax/emptyAjaxResponse.xml',
+				e: 'event1',
+				// as in [condition ? check : null] and [condition && check]
+				pre: [null, undefined, '', false, function() {
+					assert.ok(true, 'The precondition after them is checked');
+					return true;
+				}],
+				bsh: [function() {
+					assert.ok(true, 'beforeSend handler is called');
+				}],
+				dh: [function() {
+					console.error = consoleError;
+
+					assert.deepEqual(reported, [], 'No empty entry is reported');
+					done();
+				}]
+			};
+
+			Wicket.Ajax.ajax(attrs);
+			Wicket.Event.fire(window, "event1");
+			Wicket.Event.remove(window, "event1");
+		});
+
 		test('a precondition that is not a function stops the call.', assert => {
 			const done = assert.async();
 			assert.expect(1);
+
+			const logEnabled = Wicket.Log.enabled;
+			const consoleError = console.error;
+			const reported = [];
+			Wicket.Log.enabled = false; // as in production
+			console.error = function(message, precondition) {
+				if (String(message).indexOf('Ajax precondition') === 0) {
+					reported.push(precondition);
+				}
+			};
 
 			const attrs = {
 				u: 'data/ajax/nonExisting.json',
@@ -874,7 +959,10 @@ Wicket.Event.add(window, 'domready', function() {
 					assert.ok(false, 'beforeSend handlers should not be called');
 				}],
 				dh: [function() {
-					assert.ok(true, 'Done handler is called');
+					Wicket.Log.enabled = logEnabled;
+					console.error = consoleError;
+
+					assert.deepEqual(reported, attrs.pre, 'The string is reported in the console');
 					done();
 				}]
 			};

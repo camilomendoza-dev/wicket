@@ -640,7 +640,7 @@
 					const handler = handlers[i];
 					if (Wicket.isFunction(handler)) {
 						handler.apply(that, args);
-					} else {
+					} else if (handler) {
 						Wicket.Log.error("Ajax call listener is ignored because it is not a function:", handler);
 					}
 				}
@@ -699,7 +699,7 @@
 				const dep = deps[i];
 				if (Wicket.isFunction(dep)) {
 					params = params.concat(this._asParamArray(dep(attrs)));
-				} else {
+				} else if (dep) {
 					Wicket.Log.error("Dynamic extra parameter is ignored because it is not a function:", dep);
 				}
 			}
@@ -794,12 +794,15 @@
 
 				for (let p = 0; p < preconditions.length; p++) {
 
+					// an empty entry, as in [condition ? check : null], has nothing to check
 					const precondition = preconditions[p];
-					let result = false;
+					let result;
 					if (Wicket.isFunction(precondition)) {
 						result = precondition.call(that, attrs);
-					} else {
-						Wicket.Log.error("Ajax precondition fails because it is not a function:", precondition);
+					} else if (precondition) {
+						// Wicket.Log only prints when the Ajax debug mode is enabled
+						console.error("Ajax precondition fails because it is not a function:", precondition);
+						result = false;
 					}
 					if (result === false) {
 						Wicket.Log.info("Ajax request stopped because of precondition check, url: %s", attrs.u);
